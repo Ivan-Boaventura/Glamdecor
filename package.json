@@ -1,0 +1,20 @@
+{
+  "name": "glamdecour",
+  "private": true,
+  "workspaces": [
+    "server",
+    "admin"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,admin -c yellow,magenta \"npm run dev -w server\" \"npm run dev -w admin\"",
+    "build": "npm run build -w admin",
+    "start": "npm run start -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "rollup": "npm:@rollup/wasm-node@^4.28.0"
+  },
+  "overrides": {
+    "rollup": "$rollup"
+  }
+}
