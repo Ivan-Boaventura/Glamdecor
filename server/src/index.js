@@ -36,6 +36,13 @@ if (fs.existsSync(adminDist)) {
   app.get('/admin/*', (req, res) => res.sendFile(path.join(adminDist, 'index.html')));
 }
 
+// A landing page compilada fica na raiz do site.
+const landingDist = path.resolve('../landing/dist');
+if (fs.existsSync(landingDist)) {
+  app.use('/assets', express.static(path.join(landingDist, 'assets'), { maxAge: '1y', immutable: true }));
+  app.use(express.static(landingDist, { index: 'index.html' }));
+}
+
 app.use((err, req, res, next) => {
   console.error(err);
   res.status(err.status || 500).json({ error: err.expose ? err.message : 'Erro interno do servidor.' });

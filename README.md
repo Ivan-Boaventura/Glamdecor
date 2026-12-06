@@ -1,12 +1,13 @@
 # Glam Decor
 
-Painel administrativo (e, mais tarde, a landing page) do estúdio Glam Decor.
+Landing page e painel administrativo do estúdio Glam Decor.
 
 ## Stack
 
 | Parte | Tecnologia |
 | --- | --- |
 | `admin/` | React 18 + TypeScript + Vite, React Router, ícones Lucide. Estilos do design system em `src/styles/` (`tokens.css` é gerado a partir dos tokens do design system) |
+| `landing/` | Vite + JavaScript, three.js para o símbolo 3D do hero. Lê tudo da API pública e usa os mesmos tokens do design system (`admin/src/styles/tokens.css`) |
 | `server/` | Node 24 + Express, base de dados SQLite (`node:sqlite`, embutido no Node), `multer` para uploads, `sharp` para gerar os recortes |
 | Dados | `server/data/glamdecour.db` e `server/data/uploads/{lg,3x2,4x5,thumb}/` (cada foto é convertida para WebP em 4 tamanhos) |
 
@@ -17,6 +18,7 @@ npm install
 npm run dev
 ```
 
+- Landing: http://localhost:5175/
 - Painel: http://localhost:5173/admin/
 - API: http://localhost:4000/api
 
@@ -30,6 +32,10 @@ O primeiro utilizador é criado a partir de `server/.env` (`ADMIN_EMAIL`, `ADMIN
 - **Cotações** — referência automática `GD-AAAA-0001`, linhas, desconto, IVA guardado com a cotação, estados Rascunho → Enviada → Aceite/Rejeitada, expiração automática, nova versão, impressão/PDF.
 - **Clientes** — nome, contactos, morada, NUIT.
 
+## Landing page
+
+O conteúdo vem do painel: textos em **Conteúdo da página**, projetos com estado **Publicado** no **Portfólio**. As secções Portfólio e Testemunhos só aparecem quando há algo publicado. O botão "Pedir cotação" abre o WhatsApp; sem WhatsApp usa o email e, depois, o telefone (preencha em **Contactos**).
+
 ## API pública (para a landing)
 
 - `GET /api/public/content` — textos da landing
@@ -38,8 +44,8 @@ O primeiro utilizador é criado a partir de `server/.env` (`ADMIN_EMAIL`, `ADMIN
 ## Produção
 
 ```bash
-npm run build      # compila o painel para admin/dist
-npm start          # o servidor entrega a API, /uploads e o painel em /admin
+npm run build      # compila o painel (admin/dist) e a landing (landing/dist)
+npm start          # o servidor entrega a landing em /, o painel em /admin, a API e /uploads
 ```
 
 Precisa de um servidor com Node 24 (VPS) e de guardar a pasta `server/data/` em backup. Defina `NODE_ENV=production` e um `JWT_SECRET` próprio.
