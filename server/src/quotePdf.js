@@ -106,10 +106,11 @@ export function renderQuotePdf(q, { contacts = {}, settings = {} }) {
 
   // ---------- Tabela ----------
   const cols = [
-    { label: 'Descrição', w: CW - 70 - 100 - 100, align: 'left' },
-    { label: 'Qtd', w: 70, align: 'right' },
-    { label: 'Preço unit.', w: 100, align: 'right' },
-    { label: 'Total', w: 100, align: 'right' }
+    // Largura útil (w − 20) cabe "9 999 999,99 MT" no preço e "999 999 999,99 MT" no total, em mono 9,5pt.
+    { label: 'Descrição', w: CW - 60 - 110 - 120, align: 'left' },
+    { label: 'Qtd', w: 60, align: 'right' },
+    { label: 'Preço unit.', w: 110, align: 'right' },
+    { label: 'Total', w: 120, align: 'right' }
   ];
   const P = 10;
   const header = () => {

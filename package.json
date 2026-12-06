@@ -3,11 +3,12 @@
   "private": true,
   "workspaces": [
     "server",
-    "admin"
+    "admin",
+    "landing"
   ],
   "scripts": {
-    "dev": "concurrently -n api,admin -c yellow,magenta \"npm run dev -w server\" \"npm run dev -w admin\"",
-    "build": "npm run build -w admin",
+    "dev": "concurrently -n api,admin,landing -c yellow,magenta,cyan \"npm run dev -w server\" \"npm run dev -w admin\" \"npm run dev -w landing\"",
+    "build": "npm run build -w admin && npm run build -w landing",
     "start": "npm run start -w server"
   },
   "devDependencies": {

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Glam Decor — O Rústico Redefinido Pelo Glamour</title>
+    <meta name="description" content="Estúdio de interiores em Maputo. Projeto de interiores, decoração e mobiliário por medida." />
+    <meta name="theme-color" content="#111010" />
+    <link rel="icon" type="image/png" href="/mark.png" />
+  </head>
+  <body>
+    <a class="skip" href="#conteudo">Saltar para o conteúdo</a>
+
+    <header class="nav" id="nav">
+      <div class="nav__inner">
+        <a class="brand" href="#topo" aria-label="Glam Decor — início">
+          <img src="/mark.png" alt="" width="22" height="28" />
+          <span>Glam Decor</span>
+        </a>
+        <button class="nav__toggle" id="navToggle" aria-expanded="false" aria-controls="navLinks">
+          <span class="sr-only">Menu</span><i></i><i></i>
+        </button>
+        <nav class="nav__links" id="navLinks" aria-label="Principal">
+          <a href="#sobre">Sobre</a>
+          <a href="#servicos">Serviços</a>
+          <a href="#portfolio" data-section="portfolio">Portfólio</a>
+          <a href="#testemunhos" data-section="testemunhos">Testemunhos</a>
+          <a href="#contacto">Contacto</a>
+          <a class="btn btn--gold btn--sm" data-cta href="#contacto">Pedir cotação</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="conteudo">
+      <!-- ============ HERO 3D ============ -->
+      <section class="hero" id="topo">
+        <div class="hero__bg" id="heroBg" aria-hidden="true"></div>
+        <div class="hero__stage" id="stage" aria-hidden="true">
+          <img class="hero__fallback" src="/mark.png" alt="" />
+        </div>
+        <div class="hero__inner">
+          <p class="overline overline--gold" data-bind="hero.overline">Estúdio de interiores · Maputo</p>
+          <h1 class="hero__title" data-bind="hero.title">Interiores que respiram</h1>
+          <p class="hero__lede" data-bind="hero.lede">Desenhamos casas e espaços comerciais onde a madeira, a pedra e o linho encontram o brilho certo.</p>
+          <div class="hero__actions">
+            <a class="btn btn--gold" data-cta href="#contacto" data-bind="hero.cta">Pedir cotação</a>
+            <a class="btn btn--ghost" href="#portfolio" data-section="portfolio">Ver portfólio</a>
+          </div>
+        </div>
+        <a class="hero__scroll" href="#sobre" aria-label="Descer para Sobre"><span></span></a>
+      </section>
+
+      <!-- ============ SOBRE ============ -->
+      <section class="section about" id="sobre">
+        <div class="container about__grid">
+          <div class="about__frames" aria-hidden="true">
+            <div class="frame frame--back" data-depth="-0.12"></div>
+            <div class="frame frame--mid" data-depth="0.06"></div>
+            <div class="frame frame--front" data-depth="0.18"><img src="/mark.png" alt="" /></div>
+          </div>
+          <div class="about__text" data-reveal>
+            <p class="overline">Sobre o estúdio</p>
+            <h2 class="display" data-bind="about.title">O rústico redefinido pelo glamour</h2>
+            <p class="lead" data-bind="about.body">Acompanhamos cada projeto do primeiro esboço à última almofada.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ SERVIÇOS ============ -->
+      <section class="section services" id="servicos">
+        <div class="container">
+          <header class="section__head" data-reveal>
+            <p class="overline">Serviços</p>
+            <h2 class="display">Do esboço à última almofada</h2>
+          </header>
+          <div class="cards" id="services"></div>
+        </div>
+      </section>
+
+      <!-- ============ PORTFÓLIO ============ -->
+      <section class="section portfolio" id="portfolio" hidden>
+        <div class="container">
+          <header class="section__head" data-reveal>
+            <p class="overline">Portfólio</p>
+            <h2 class="display">Espaços que assinámos</h2>
+          </header>
+          <div class="projects" id="projects"></div>
+        </div>
+      </section>
+
+      <!-- ============ TESTEMUNHOS ============ -->
+      <section class="section quotes" id="testemunhos" hidden>
+        <div class="container">
+          <header class="section__head" data-reveal>
+            <p class="overline">Testemunhos</p>
+            <h2 class="display">O que dizem os clientes</h2>
+          </header>
+          <div class="quotes__list" id="testimonials"></div>
+        </div>
+      </section>
+
+      <!-- ============ CONTACTO ============ -->
+      <section class="contact" id="contacto">
+        <div class="container contact__inner" data-reveal>
+          <p class="overline overline--gold">Contacto</p>
+          <h2 class="display display--light">Vamos desenhar o seu espaço?</h2>
+          <p class="contact__lede">Conte-nos sobre o projeto e preparamos uma cotação à medida.</p>
+          <a class="btn btn--gold btn--lg" data-cta href="#contacto">Pedir cotação</a>
+          <ul class="contact__list" id="contacts"></ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container footer__inner">
+        <span class="brand brand--footer"><img src="/mark.png" alt="" width="18" height="23" /> Glam Decor</span>
+        <span class="footer__tag">O Rústico Redefinido Pelo Glamour</span>
+        <span class="footer__copy">© <span id="year"></span> Glam Decor</span>
+      </div>
+    </footer>
+
+    <dialog class="lightbox" id="lightbox" aria-label="Galeria do projeto">
+      <button class="lightbox__close" data-close aria-label="Fechar">×</button>
+      <button class="lightbox__nav lightbox__nav--prev" data-prev aria-label="Foto anterior">‹</button>
+      <figure class="lightbox__figure">
+        <img id="lbImg" alt="" />
+        <figcaption id="lbCaption"></figcaption>
+      </figure>
+      <button class="lightbox__nav lightbox__nav--next" data-next aria-label="Foto seguinte">›</button>
+    </dialog>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
