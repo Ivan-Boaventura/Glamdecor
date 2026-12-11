@@ -2,7 +2,7 @@ import sharp from 'sharp';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { UPLOAD_DIR } from './db.js';
+import { db, UPLOAD_DIR } from './db.js';
 
 // Variantes geradas no servidor a partir do original (o cliente nunca redimensiona).
 export const VARIANTS = {
@@ -47,4 +47,11 @@ export function removeImageFiles(file) {
 export function imageUrls(file) {
   if (!file) return null;
   return Object.fromEntries(Object.keys(VARIANTS).map(v => [v, `/uploads/${v}/${file}`]));
+}
+
+/** Junta os URLs da imagem (image_id) a uma secção de conteúdo. */
+export function withImage(section) {
+  if (!section?.image_id) return section && { ...section, image: null };
+  const img = db.prepare('SELECT file FROM images WHERE id = ?').get(section.image_id);
+  return { ...section, image: img ? imageUrls(img.file) : null };
 }

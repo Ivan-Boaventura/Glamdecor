@@ -86,8 +86,9 @@ export type Service = { title: string; text: string; tags: string[] };
 export type TestimonialT = { author: string; role: string; text: string };
 export type Content = {
   hero: { overline: string; title: string; lede: string; cta: string; image_id: number | null; image?: ImageUrls | null };
-  about: { title: string; body: string };
+  about: { title: string; body: string; image_id?: number | null; image?: ImageUrls | null };
   services: Service[];
+  process: { title: string; text: string }[];
   testimonials: TestimonialT[];
   contacts: { phone: string; whatsapp: string; email: string; address: string; instagram: string; facebook: string };
   settings: { vat_rate: number; quote_validity_days: number; company_nuit: string; bank_details: string; technician?: string };

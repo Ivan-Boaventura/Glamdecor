@@ -26,6 +26,7 @@ function woffToSfnt(file) {
     const raw = w.subarray(off, off + comp);
     tables.push({ tag: w.subarray(o, o + 4), checksum: w.readUInt32BE(o + 16), data: comp < orig ? zlib.inflateSync(raw) : raw });
   }
+  fixMaxp(tables);
   const headerLen = 12 + n * 16;
   let size = headerLen;
   for (const t of tables) size += (t.data.length + 3) & ~3;
@@ -41,6 +42,32 @@ function woffToSfnt(file) {
     t.data.copy(out, pos); pos += (t.data.length + 3) & ~3;
   });
   return out;
+}
+// As fontes da Fontsource declaram na tabela maxp menos pontos do que alguns glifos têm
+// (Karla: maxPoints 89, mas o "g" tem 91–92). O Adobe Acrobat respeita o limite e não desenha
+// esses glifos ("Total a pa ar"). Recalcula-se o limite a partir dos glifos reais.
+function fixMaxp(tables) {
+  const get = tag => tables.find(t => t.tag.toString() === tag);
+  const maxp = get('maxp'), head = get('head'), loca = get('loca'), glyf = get('glyf');
+  if (!maxp || !head || !loca || !glyf || maxp.data.readUInt32BE(0) !== 0x00010000) return;
+  const long = head.data.readInt16BE(50) === 1;
+  const numGlyphs = maxp.data.readUInt16BE(4);
+  const at = g => (long ? loca.data.readUInt32BE(g * 4) : loca.data.readUInt16BE(g * 2) * 2);
+  let points = 0, contours = 0;
+  for (let g = 0; g < numGlyphs; g++) {
+    const a = at(g);
+    if (a === at(g + 1)) continue;
+    const nc = glyf.data.readInt16BE(a);
+    if (nc <= 0) continue; // compostos: os limites de compostos ficam com folga abaixo
+    points = Math.max(points, glyf.data.readUInt16BE(a + 10 + (nc - 1) * 2) + 1);
+    contours = Math.max(contours, nc);
+  }
+  const data = Buffer.from(maxp.data); // cópia: o original pode ser uma vista do ficheiro
+  const bump = (off, v) => data.writeUInt16BE(Math.max(data.readUInt16BE(off), v), off);
+  bump(6, points); bump(8, contours);
+  bump(10, points * 4); bump(12, contours * 4); // maxCompositePoints / maxCompositeContours
+  maxp.data = data;
+  maxp.checksum = 0; // deixa de corresponder; os leitores não o verificam por tabela
 }
 const FONT_DATA = Object.fromEntries(Object.entries(FONTS).map(([k, f]) => [k, woffToSfnt(f)]));
 

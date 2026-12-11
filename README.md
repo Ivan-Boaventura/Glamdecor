@@ -34,12 +34,15 @@ O primeiro utilizador é criado a partir de `server/.env` (`ADMIN_EMAIL`, `ADMIN
 
 ## Landing page
 
-O conteúdo vem do painel: textos em **Conteúdo da página**, projetos com estado **Publicado** no **Portfólio**. As secções Portfólio e Testemunhos só aparecem quando há algo publicado. O botão "Pedir cotação" abre o WhatsApp; sem WhatsApp usa o email e, depois, o telefone (preencha em **Contactos**).
+O conteúdo vem do painel: textos, foto de Sobre e passos de **Como trabalhamos** em **Conteúdo da página**, projetos com estado **Publicado** no **Portfólio**, e o **Catálogo** com os produtos ativos (sem preços; a categoria "Serviços" fica de fora). As secções Como trabalhamos, Portfólio, Catálogo e Testemunhos só aparecem quando têm conteúdo. Os botões "Pedir cotação", o botão flutuante e o "Pedir preço" de cada produto abrem o WhatsApp; sem WhatsApp usam o email e, depois, o telefone (preencha em **Contactos**).
+
+No telemóvel e em aparelhos modestos o símbolo 3D corre numa versão leve; com poupança de dados ativa não há 3D. As etiquetas Open Graph (`landing/public/og.jpg`) e os dados estruturados levam o domínio do pedido: o servidor substitui `__SITE_URL__` no `index.html` (respeita `X-Forwarded-Proto`/`X-Forwarded-Host` atrás de um proxy).
 
 ## API pública (para a landing)
 
 - `GET /api/public/content` — textos da landing
 - `GET /api/public/projects` — só projetos publicados, com URLs das fotos
+- `GET /api/public/products` — produtos ativos para o catálogo (sem preços)
 
 ## Produção
 

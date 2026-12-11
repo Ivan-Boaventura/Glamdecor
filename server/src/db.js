@@ -119,6 +119,8 @@ const BANK_DETAILS = [
   'WhatsApp: 875399536'
 ].join('\n');
 
+const WHATSAPP = '+258 87 539 9536';
+
 // Conteúdo inicial da landing — só entra se a chave ainda não existir.
 const DEFAULT_CONTENT = {
   hero: {
@@ -130,16 +132,23 @@ const DEFAULT_CONTENT = {
   },
   about: {
     title: 'O rústico redefinido pelo glamour',
-    body: 'Acompanhamos cada projeto do primeiro esboço à última almofada.'
+    body: 'Acompanhamos cada projeto do primeiro esboço à última almofada.',
+    image_id: null
   },
   services: [
     { title: 'Projeto de interiores', text: 'Planta, materiais e mobiliário para a casa inteira ou uma divisão.', tags: ['Residencial', 'Comercial'] },
     { title: 'Decoração e styling', text: 'Escolha de peças, têxteis e iluminação para um espaço já construído.', tags: ['Residencial'] },
     { title: 'Mobiliário por medida', text: 'Peças desenhadas para o espaço e produzidas por artesãos locais.', tags: ['Carpintaria'] }
   ],
+  process: [
+    { title: 'Conversa inicial', text: 'Ouvimos o que procura, visitamos o espaço e tiramos as medidas.' },
+    { title: 'Proposta e cotação', text: 'Conceito, materiais e uma cotação detalhada, sem surpresas.' },
+    { title: 'Produção e montagem', text: 'Coordenamos carpinteiros, fornecedores e a montagem em obra.' },
+    { title: 'Entrega', text: 'Os últimos detalhes no lugar: o espaço pronto a viver.' }
+  ],
   testimonials: [],
-  contacts: { phone: '', whatsapp: '', email: '', address: '', instagram: '', facebook: '' },
-  settings: { vat_rate: 0.16, quote_validity_days: 30, company_nuit: '', bank_details: BANK_DETAILS, technician: 'Paulo Pondzola' }
+  contacts: { phone: '', whatsapp: WHATSAPP, email: '', address: '', instagram: '', facebook: '' },
+  settings: { vat_rate: 0.16, quote_validity_days: 30, company_nuit: '', bank_details: BANK_DETAILS, technician: 'Paulo Ponzole' }
 };
 const insertContent = db.prepare('INSERT OR IGNORE INTO content (key, value) VALUES (?, ?)');
 for (const [k, v] of Object.entries(DEFAULT_CONTENT)) insertContent.run(k, JSON.stringify(v));
@@ -155,9 +164,15 @@ for (const [k, v] of Object.entries(DEFAULT_CONTENT)) insertContent.run(k, JSON.
     if (hero.lede?.startsWith('Desenhamos casas e espaços comerciais')) hero.lede = '';
     write('hero', hero);
   }
+  const contacts = read('contacts');
+  if (!contacts.whatsapp?.trim() || contacts.phone === '+258 84 000 0000') {
+    if (!contacts.whatsapp?.trim()) contacts.whatsapp = WHATSAPP;
+    if (contacts.phone === '+258 84 000 0000') contacts.phone = ''; // número de exemplo
+    write('contacts', contacts);
+  }
   const settings = read('settings');
   if (!settings.bank_details?.trim()) settings.bank_details = BANK_DETAILS;
-  if (settings.technician === undefined) settings.technician = 'Paulo Pondzola';
+  if (settings.technician === undefined) settings.technician = 'Paulo Ponzole';
   write('settings', settings);
 }
 

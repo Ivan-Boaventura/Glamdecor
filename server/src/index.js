@@ -42,7 +42,15 @@ if (fs.existsSync(adminDist)) {
 const landingDist = path.resolve('../landing/dist');
 if (fs.existsSync(landingDist)) {
   app.use('/assets', express.static(path.join(landingDist, 'assets'), { maxAge: '1y', immutable: true }));
-  app.use(express.static(landingDist, { index: 'index.html' }));
+  // As etiquetas Open Graph precisam de URLs absolutos: o domínio entra aqui, a partir do pedido.
+  app.get(['/', '/index.html'], (req, res) => {
+    const page = fs.readFileSync(path.join(landingDist, 'index.html'), 'utf8'); // lido a cada pedido: segue os novos builds
+    const proto = (req.get('x-forwarded-proto') || req.protocol).split(',')[0].trim();
+    const host = (req.get('x-forwarded-host') || req.get('host') || '').split(',')[0].trim();
+    const origin = /^[\w.-]+(:\d+)?$/.test(host) ? `${proto === 'https' ? 'https' : 'http'}://${host}` : '';
+    res.set('Cache-Control', 'no-cache').type('html').send(page.replaceAll('__SITE_URL__', origin));
+  });
+  app.use(express.static(landingDist, { index: false }));
 }
 
 app.use((err, req, res, next) => {

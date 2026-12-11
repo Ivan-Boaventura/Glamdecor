@@ -17,11 +17,11 @@ function shapeOf(points) {
   return s;
 }
 
-function buildMark(material) {
+function buildMark(material, bevelSegments = 4) {
   const left = [LEFT_C, LEFT_BAR].map(p => p.map(norm));
   const right = left.map(p => p.map(rot180));
   const geo = new THREE.ExtrudeGeometry([...left, ...right].map(shapeOf), {
-    depth: 0.16, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.018, bevelSegments: 4, curveSegments: 1
+    depth: 0.16, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.018, bevelSegments, curveSegments: 1
   });
   geo.center();
   return new THREE.Mesh(geo, material);
@@ -67,15 +67,17 @@ function dust(count) {
   return points;
 }
 
-export function mountScene(host, { reduced = false } = {}) {
+// lite: telemóveis e aparelhos modestos — sem antialiasing, resolução e partículas reduzidas,
+// material mais simples e no máximo 30 fotogramas por segundo.
+export function mountScene(host, { reduced = false, lite = false } = {}) {
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({ antialias: !lite, alpha: true, powerPreference: lite ? 'low-power' : 'high-performance' });
   } catch {
     host.classList.add('is-fallback');
     return;
   }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, lite ? 1.25 : 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -95,13 +97,15 @@ export function mountScene(host, { reduced = false } = {}) {
   rim.position.set(-4, -2, -3);
   scene.add(key, rim, new THREE.AmbientLight(0x2a2218, 0.6));
 
-  const gold = new THREE.MeshPhysicalMaterial({
-    color: 0xe2b867, metalness: 1, roughness: 0.27, clearcoat: 0.35, clearcoatRoughness: 0.25, envMapIntensity: 1.25
-  });
+  const gold = lite
+    ? new THREE.MeshStandardMaterial({ color: 0xe2b867, metalness: 1, roughness: 0.27, envMapIntensity: 1.25 })
+    : new THREE.MeshPhysicalMaterial({
+      color: 0xe2b867, metalness: 1, roughness: 0.27, clearcoat: 0.35, clearcoatRoughness: 0.25, envMapIntensity: 1.25
+    });
 
   const rig = new THREE.Group();        // posição no ecrã (direita no desktop)
   const tilt = new THREE.Group();       // rotação pelo rato e pelo scroll
-  const mark = buildMark(gold);
+  const mark = buildMark(gold, lite ? 2 : 4);
   mark.scale.setScalar(1.35);
   tilt.add(mark);
 
@@ -113,7 +117,7 @@ export function mountScene(host, { reduced = false } = {}) {
   rig.add(tilt);
   scene.add(rig);
 
-  const particles = dust(reduced ? 160 : 520);
+  const particles = dust(reduced ? 160 : lite ? 180 : 520);
   scene.add(particles);
 
   // ---------- Estado ----------
@@ -130,11 +134,16 @@ export function mountScene(host, { reduced = false } = {}) {
     camera.updateProjectionMatrix();
     const wide = w > 900;
     rig.position.x = wide ? Math.min(2.4, camera.aspect * 1.05) : 0;
-    rig.position.y = wide ? 0 : 0.55;
-    rig.scale.setScalar(wide ? 1 : 0.78);
+    // Ecrã ao alto (telemóvel): o símbolo sobe e encolhe para deixar o título livre.
+    const tall = camera.aspect < 0.75;
+    rig.position.y = wide ? 0 : tall ? 1.3 : 0.55;
+    rig.scale.setScalar(wide ? 1 : tall ? 0.58 : 0.78);
   }
 
-  function frame() {
+  let last = 0;
+  function frame(now = 0) {
+    if (lite && running && now - last < 32) { requestAnimationFrame(frame); return; }
+    last = now;
     const dt = Math.min(clock.getDelta(), 0.05);
     const t = clock.elapsedTime;
 
