@@ -50,6 +50,7 @@ export function upload<T>(url: string, form: FormData, onProgress?: (pct: number
 
 /* ---------- Tipos ---------- */
 export type User = { id: number; name: string; email: string };
+export type AppUser = User & { created_at: string };
 export type ImageUrls = { lg: string; '3x2': string; '4x5': string; thumb: string };
 export type Img = {
   id: number; project_id: number | null; file: string; original_name: string; width: number; height: number;
@@ -74,9 +75,9 @@ export type Product = {
 export type QuoteLine = { id?: number; description: string; note: string | null; qty: number; unit: string | null; price: number };
 export type Quote = {
   id: number; ref: string; client_id: number | null; client_name: string | null; title: string;
-  status: 'rascunho' | 'enviada' | 'aceite' | 'rejeitada' | 'expirada'; discount: number; vat_rate: number;
+  status: 'rascunho' | 'enviada' | 'aceite' | 'rejeitada' | 'expirada'; discount: number; discount_type: 'valor' | 'percent'; vat_rate: number;
   valid_until: string | null; notes: string | null; sent_at: string | null; created_at: string; updated_at: string;
-  subtotal: number; vat: number; total: number;
+  subtotal: number; discount_amount: number; vat: number; total: number;
 };
 export type QuoteFull = Quote & {
   items: QuoteLine[]; client_email: string | null; client_phone: string | null; client_address: string | null; client_nuit: string | null;
@@ -89,7 +90,7 @@ export type Content = {
   services: Service[];
   testimonials: TestimonialT[];
   contacts: { phone: string; whatsapp: string; email: string; address: string; instagram: string; facebook: string };
-  settings: { vat_rate: number; quote_validity_days: number; company_nuit: string; bank_details: string };
+  settings: { vat_rate: number; quote_validity_days: number; company_nuit: string; bank_details: string; technician?: string };
 };
 export type Stats = {
   projects_published: number; projects_draft: number; images: number; images_missing_text: number;

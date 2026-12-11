@@ -234,21 +234,27 @@ export function DataTable<R extends { id?: number | string }>({ columns, rows, c
 /* ---------- QuoteTable (só leitura) ---------- */
 export type QuoteItem = { id?: number; description: string; note?: string | null; qty: number; unit?: string | null; price: number };
 
-export function quoteTotals(items: QuoteItem[], discount = 0, vatRate = 0.16) {
+export type DiscountType = 'valor' | 'percent';
+
+/** Mesmo cálculo do servidor: desconto em MT ou em % do subtotal, IVA sobre o valor já descontado. */
+export function quoteTotals(items: QuoteItem[], discount = 0, vatRate = 0.16, discountType: DiscountType = 'valor') {
   const subtotal = items.reduce((a, it) => a + (Number(it.qty) || 0) * (Number(it.price) || 0), 0);
-  const vat = (subtotal - discount) * vatRate;
-  return { subtotal, vat, total: subtotal - discount + vat };
+  const d = Math.max(0, Number(discount) || 0);
+  const discountAmount = Math.min(subtotal, discountType === 'percent' ? subtotal * Math.min(d, 100) / 100 : d);
+  const vat = (subtotal - discountAmount) * (Number(vatRate) || 0);
+  return { subtotal, discountAmount, vat, total: subtotal - discountAmount + vat };
 }
 
-export function QuoteTable({ items, discount = 0, vatRate = 0.16 }: { items: QuoteItem[]; discount?: number; vatRate?: number }) {
-  const t = quoteTotals(items, discount, vatRate);
+type TotalsInput = { items: QuoteItem[]; discount?: number; discountType?: DiscountType; vatRate?: number };
+
+export function QuoteTable({ items, discount = 0, discountType = 'valor', vatRate = 0.16 }: TotalsInput) {
   return (
     <div className="gd-quotetab gd-table-wrap">
       <div className="gd-table-scroll">
         <table className="gd-table">
           <thead>
             <tr>
-              <th scope="col">Descrição</th>
+              <th scope="col">Produto</th>
               <th scope="col" style={{ textAlign: 'right' }}>Qtd</th>
               <th scope="col" style={{ textAlign: 'right' }}>Preço unit.</th>
               <th scope="col" style={{ textAlign: 'right' }}>Total</th>
@@ -269,26 +275,27 @@ export function QuoteTable({ items, discount = 0, vatRate = 0.16 }: { items: Quo
           </tbody>
         </table>
       </div>
-      <QuoteTotals discount={discount} vatRate={vatRate} {...t} />
+      <QuoteTotals items={items} discount={discount} discountType={discountType} vatRate={vatRate} />
     </div>
   );
 }
 
-export function QuoteTotals({ subtotal, discount, vat, vatRate, total }: { subtotal: number; discount: number; vat: number; vatRate: number; total: number }) {
+export function QuoteTotals({ items, discount = 0, discountType = 'valor', vatRate = 0.16 }: TotalsInput) {
+  const t = quoteTotals(items, discount, vatRate, discountType);
   return (
     <div className="gd-quotetab__totals">
       <div className="gd-quotetab__grid">
         <span className="gd-quotetab__k">Subtotal</span>
-        <span className="gd-quotetab__v">{money(subtotal)}</span>
-        {discount > 0 && <>
-          <span className="gd-quotetab__k">Desconto</span>
-          <span className="gd-quotetab__v">-{money(discount)}</span>
+        <span className="gd-quotetab__v">{money(t.subtotal)}</span>
+        {t.discountAmount > 0 && <>
+          <span className="gd-quotetab__k">Desconto{discountType === 'percent' ? ` ${String(discount).replace('.', ',')}%` : ''}</span>
+          <span className="gd-quotetab__v">-{money(t.discountAmount)}</span>
         </>}
-        <span className="gd-quotetab__k">IVA {Math.round(vatRate * 100)}%</span>
-        <span className="gd-quotetab__v">{money(vat)}</span>
+        <span className="gd-quotetab__k">{vatRate > 0 ? `IVA ${Math.round(vatRate * 100)}%` : 'IVA'}</span>
+        <span className="gd-quotetab__v">{vatRate > 0 ? money(t.vat) : 'Isento'}</span>
         <span className="gd-quotetab__rule" />
         <span className="gd-quotetab__tk">Total a pagar</span>
-        <span className="gd-quotetab__tv">{money(total)}</span>
+        <span className="gd-quotetab__tv">{money(t.total)}</span>
       </div>
     </div>
   );

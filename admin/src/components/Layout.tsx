@@ -3,7 +3,6 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { FileText, Image, Inbox, LayoutDashboard, LogOut, Menu, Moon, Package, Settings, Sun, Users, X } from 'lucide-react';
 import { useSession } from '../session';
 import { api, Stats } from '../api';
-import AccentPicker from './AccentPicker';
 
 type Item = { to: string; label: string; icon: React.ReactNode; count?: number };
 
@@ -35,17 +34,23 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   // count só quando o número pede ação.
   const groups: Array<{ title?: string; items: Item[] }> = [
     { items: [{ to: '/', label: 'Início', icon: <LayoutDashboard /> }] },
-    { title: 'Landing', items: [
-      { to: '/conteudo', label: 'Conteúdo da página', icon: <FileText /> },
-      { to: '/portfolio', label: 'Portfólio', icon: <Image />, count: stats?.images_missing_text || undefined }
-    ] },
     { title: 'Comercial', items: [
       { to: '/cotacoes', label: 'Cotações', icon: <Inbox />, count: stats?.quotes_draft || undefined },
       { to: '/produtos', label: 'Produtos', icon: <Package /> },
       { to: '/clientes', label: 'Clientes', icon: <Users /> }
     ] },
+    { title: 'Landing', items: [
+      { to: '/conteudo', label: 'Conteúdo da página', icon: <FileText /> },
+      { to: '/portfolio', label: 'Portfólio', icon: <Image />, count: stats?.images_missing_text || undefined }
+    ] },
     { title: 'Conta', items: [{ to: '/definicoes', label: 'Definições', icon: <Settings /> }] }
   ];
+
+  const themeBtn = (
+    <button type="button" className="rail__icon" onClick={toggle} aria-label={dark ? 'Tema claro' : 'Tema escuro'} title={dark ? 'Tema claro' : 'Tema escuro'}>
+      {dark ? <Sun size={16} /> : <Moon size={16} />}
+    </button>
+  );
 
   return (
     <div className={`app${open ? ' app--open' : ''}`}>
@@ -54,16 +59,16 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           {open ? <X size={18} /> : <Menu size={18} />}
         </button>
         <NavLink to="/" className="mbar__brand"><img src={`${base}mark.png`} alt="" />GLAM DECOR</NavLink>
-        <button type="button" className="rail__icon" onClick={toggle} aria-label={dark ? 'Tema claro' : 'Tema escuro'}>
-          {dark ? <Sun size={16} /> : <Moon size={16} />}
-        </button>
+        {themeBtn}
       </header>
 
       <aside className="rail">
         <NavLink to="/" className="rail__brand">
-          <img src={`${base}mark.png`} alt="" className="rail__mark" />
-          <span className="rail__name">GLAM DECOR</span>
-          <span className="rail__tag">O rústico redefinido pelo glamour</span>
+          <span className="rail__markwrap"><img src={`${base}mark.png`} alt="" className="rail__mark" /></span>
+          <span className="rail__brandtext">
+            <span className="rail__name">GLAM DECOR</span>
+            <span className="rail__tag">Painel do estúdio</span>
+          </span>
         </NavLink>
 
         <nav className="rail__nav" aria-label="Navegação do painel">
@@ -82,25 +87,16 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           ))}
         </nav>
 
-        <div className="rail__palette">
-          <p className="rail__gtitle">Paleta</p>
-          <AccentPicker compact />
-        </div>
-
         <div className="rail__foot">
-          <div className="rail__user">
-            <span className="rail__avatar" aria-hidden="true">{initials(user?.name)}</span>
-            <span className="rail__who">
-              <span className="rail__uname">{user?.name}</span>
-              <span className="rail__email">{user?.email}</span>
-            </span>
-          </div>
-          <div className="rail__actions">
-            <button type="button" className="rail__icon" onClick={toggle} aria-label={dark ? 'Tema claro' : 'Tema escuro'} title={dark ? 'Tema claro' : 'Tema escuro'}>
-              {dark ? <Sun size={16} /> : <Moon size={16} />}
-            </button>
+          <span className="rail__avatar" aria-hidden="true">{initials(user?.name)}</span>
+          <span className="rail__who">
+            <span className="rail__uname">{user?.name}</span>
+            <span className="rail__email">{user?.email}</span>
+          </span>
+          <span className="rail__actions">
+            {themeBtn}
             <button type="button" className="rail__icon" onClick={logout} aria-label="Sair" title="Sair"><LogOut size={16} /></button>
-          </div>
+          </span>
         </div>
       </aside>
       <div className="app__scrim" onClick={() => setOpen(false)} />

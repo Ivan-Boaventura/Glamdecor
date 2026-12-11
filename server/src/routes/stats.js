@@ -6,10 +6,10 @@ const r = Router();
 
 r.get('/', (req, res) => {
   const count = (sql) => db.prepare(sql).get().n;
-  const accepted = db.prepare(`SELECT id, discount, vat_rate FROM quotes
+  const accepted = db.prepare(`SELECT id, discount, discount_type, vat_rate FROM quotes
     WHERE status = 'aceite' AND strftime('%Y', updated_at) = strftime('%Y', 'now')`).all();
   const itemsOf = db.prepare('SELECT qty, price FROM quote_items WHERE quote_id = ?');
-  const acceptedTotal = accepted.reduce((a, q) => a + totals(itemsOf.all(q.id), q.discount, q.vat_rate).total, 0);
+  const acceptedTotal = accepted.reduce((a, q) => a + totals(itemsOf.all(q.id), q.discount, q.vat_rate, q.discount_type).total, 0);
 
   res.json({
     projects_published: count("SELECT COUNT(*) n FROM projects WHERE status = 'publicado'"),

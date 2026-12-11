@@ -5,7 +5,7 @@ import { useLoad } from '../useLoad';
 import { useSession } from '../session';
 import { Button, DataTable, EmptyState, Field, Modal, PageHeader, Skeleton } from '../components/ui';
 
-const EMPTY: Partial<Client> = { name: '', email: '', phone: '', address: '', nuit: '', notes: '' };
+const EMPTY: Partial<Client> = { name: '', phone: '', address: '', notes: '' };
 
 export function ClientForm({ initial, onSaved, onCancel }: { initial?: Partial<Client>; onSaved: (c: Client) => void; onCancel: () => void }) {
   const { toast } = useSession();
@@ -31,12 +31,8 @@ export function ClientForm({ initial, onSaved, onCancel }: { initial?: Partial<C
       <form id="client-form" className="stack" onSubmit={submit}>
         <Field label="Nome" required autoFocus value={f.name || ''} onChange={set('name')} />
         <div className="grid grid--2">
-          <Field label="Telefone" value={f.phone || ''} onChange={set('phone')} />
-          <Field label="Email" type="email" value={f.email || ''} onChange={set('email')} />
-        </div>
-        <div className="grid grid--2">
+          <Field label="Telefone / WhatsApp" type="tel" value={f.phone || ''} onChange={set('phone')} placeholder="84 000 0000" />
           <Field label="Morada" value={f.address || ''} onChange={set('address')} />
-          <Field label="NUIT" value={f.nuit || ''} onChange={set('nuit')} />
         </div>
         <Field as="textarea" rows={3} label="Notas" value={f.notes || ''} onChange={set('notes')} />
       </form>
@@ -59,8 +55,7 @@ export default function Clients() {
         <DataTable<Client> rows={data} caption="Clientes" onRowClick={c => setEditing(c)} columns={[
           { key: 'name', label: 'Nome' },
           { key: 'phone', label: 'Telefone', secondary: true, render: c => c.phone || '—' },
-          { key: 'email', label: 'Email', secondary: true, render: c => c.email || '—' },
-          { key: 'nuit', label: 'NUIT', mono: true, render: c => c.nuit || '—' },
+          { key: 'address', label: 'Morada', secondary: true, render: c => c.address || '—' },
           { key: 'quote_count', label: 'Cotações', numeric: true }
         ]} />
       )}

@@ -1,9 +1,9 @@
 import { useNavigate } from 'react-router-dom';
-import { Image, Plus } from 'lucide-react';
+import { ArrowUpRight, Camera, FolderOpen, Image, Package, Plus, Send, Wallet } from 'lucide-react';
 import { ProjectRow, Quote, Stats } from '../api';
 import { useLoad } from '../useLoad';
 import { useSession } from '../session';
-import { Badge, Button, Card, EmptyState, Notice, PageHeader, Skeleton, STATUS } from '../components/ui';
+import { Badge, Button, Card, EmptyState, Notice, Skeleton, STATUS } from '../components/ui';
 import { date, money } from '../format';
 
 const PIPE: Array<{ status: Quote['status']; color: string }> = [
@@ -42,9 +42,18 @@ export default function Dashboard() {
 
   return (
     <>
-      <PageHeader breadcrumbs={[{ label: today }]} title={`${greeting()}, ${user?.name?.split(' ')[0] ?? ''}`}
-        subtitle={summary || 'Está tudo em dia.'}
-        actions={<Button icon={<Plus />} onClick={() => nav('/cotacoes?nova=1')}>Nova cotação</Button>} />
+      <section className="welcome">
+        <img src={`${import.meta.env.BASE_URL}mark.png`} alt="" className="welcome__mark" aria-hidden="true" />
+        <div className="welcome__text">
+          <p className="welcome__date">{today}</p>
+          <h1 className="welcome__title">{greeting()}, <em>{user?.name?.split(' ')[0] ?? ''}</em></h1>
+          <p className="welcome__sub">{summary || 'Está tudo em dia.'}</p>
+        </div>
+        <div className="welcome__actions">
+          <Button icon={<Plus />} onClick={() => nav('/cotacoes?nova=1')}>Nova cotação</Button>
+          <Button variant="secondary" className="gd-btn--onDark" icon={<Package />} onClick={() => nav('/produtos')}>Produtos</Button>
+        </div>
+      </section>
 
       {s && s.images_missing_text > 0 && (
         <Notice tone="warning">
@@ -54,26 +63,30 @@ export default function Dashboard() {
 
       {!s ? <Skeleton lines={2} height={90} /> : (
         <section className="kpis" aria-label="Resumo">
-          <div className="kpi">
-            <span className="kpi__label">Portfólio</span>
-            <span className="kpi__value">{s.projects_published}</span>
-            <span className="kpi__note">projetos publicados · <b>{s.projects_draft}</b> em rascunho</span>
-          </div>
-          <div className="kpi">
-            <span className="kpi__label">Fotografias</span>
-            <span className="kpi__value">{s.images}</span>
-            <span className="kpi__note">no portfólio</span>
-          </div>
-          <div className="kpi">
-            <span className="kpi__label">Em negociação</span>
-            <span className="kpi__value">{s.quotes_open}</span>
-            <span className="kpi__note">cotações enviadas</span>
-          </div>
-          <div className="kpi">
+          <button type="button" className="kpi" onClick={() => nav('/cotacoes')}>
+            <span className="kpi__top"><span className="kpi__ico kpi__ico--brand"><Wallet /></span><ArrowUpRight className="kpi__go" /></span>
             <span className="kpi__label">Aceite em {new Date().getFullYear()}</span>
             <span className="kpi__value kpi__value--money" title={money(s.accepted_total_year)}>{money(s.accepted_total_year)}</span>
             <span className="kpi__note"><b>{s.quotes_accepted_year}</b> cotação(ões) aceite(s)</span>
-          </div>
+          </button>
+          <button type="button" className="kpi" onClick={() => nav('/cotacoes')}>
+            <span className="kpi__top"><span className="kpi__ico kpi__ico--info"><Send /></span><ArrowUpRight className="kpi__go" /></span>
+            <span className="kpi__label">Em negociação</span>
+            <span className="kpi__value">{s.quotes_open}</span>
+            <span className="kpi__note">cotações enviadas · <b>{s.quotes_draft}</b> em rascunho</span>
+          </button>
+          <button type="button" className="kpi" onClick={() => nav('/portfolio')}>
+            <span className="kpi__top"><span className="kpi__ico kpi__ico--gold"><FolderOpen /></span><ArrowUpRight className="kpi__go" /></span>
+            <span className="kpi__label">Portfólio</span>
+            <span className="kpi__value">{s.projects_published}</span>
+            <span className="kpi__note">projetos publicados · <b>{s.projects_draft}</b> em rascunho</span>
+          </button>
+          <button type="button" className="kpi" onClick={() => nav('/portfolio')}>
+            <span className="kpi__top"><span className="kpi__ico kpi__ico--olive"><Camera /></span><ArrowUpRight className="kpi__go" /></span>
+            <span className="kpi__label">Fotografias</span>
+            <span className="kpi__value">{s.images}</span>
+            <span className="kpi__note">no portfólio</span>
+          </button>
         </section>
       )}
 

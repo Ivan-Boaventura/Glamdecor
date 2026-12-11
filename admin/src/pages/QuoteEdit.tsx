@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Copy, Download, FileText, Package, Plus, Send, Trash2 } from 'lucide-react';
-import { api, Client, Product, QuoteFull, QuoteLine } from '../api';
+import { CheckCircle2, Copy, Download, FileText, MessageCircle, Package, Plus, Trash2 } from 'lucide-react';
+import { api, Client, Content, Product, QuoteFull, QuoteLine } from '../api';
 import { useLoad } from '../useLoad';
 import { useSession } from '../session';
-import { Badge, Button, Card, Field, Modal, Notice, PageHeader, QuoteTable, QuoteTotals, Skeleton, quoteTotals } from '../components/ui';
+import { Badge, Button, Card, DiscountType, Field, Modal, Notice, PageHeader, QuoteTable, QuoteTotals, Skeleton, quoteTotals } from '../components/ui';
 import { ClientForm } from './Clients';
 import PdfViewer from '../components/PdfViewer';
 import ProductPicker from '../components/ProductPicker';
 import { date, money } from '../format';
+import { sendQuoteToWhatsApp } from '../whatsapp';
 
 const blankLine = (): QuoteLine => ({ description: '', note: '', qty: 1, unit: '', price: 0 });
 
@@ -18,48 +19,81 @@ export default function QuoteEdit() {
   const { toast } = useSession();
   const { data: q, setData, error } = useLoad<QuoteFull>(`/quotes/${id}`);
   const clients = useLoad<Client[]>('/clients');
+  const content = useLoad<Content>('/content');
   const [f, setF] = useState<QuoteFull | null>(null);
+  const [discountText, setDiscountText] = useState('');
   const [newClient, setNewClient] = useState(false);
-  const [confirm, setConfirm] = useState<'delete' | 'send' | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [sending, setSending] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
 
-  // O preço é copiado para a linha: mudar o catálogo depois não altera cotações existentes.
+  // O preço é copiado para a cotação: mudar o catálogo depois não altera cotações existentes.
   const addProduct = (p: Product) => setF(x => {
     if (!x) return x;
-    const line: QuoteLine = { description: p.name, note: p.description || '', qty: 1, unit: p.unit || '', price: p.price };
+    const line: QuoteLine = { description: p.name, note: '', qty: 1, unit: p.unit || '', price: p.price };
     const items = x.items.filter(l => l.description.trim() || l.price);
     return { ...x, items: [...items, line] };
   });
 
-  useEffect(() => { if (q) setF({ ...q, items: q.items.length ? q.items : [blankLine()] }); }, [q]);
+  useEffect(() => {
+    if (!q) return;
+    setF({ ...q, items: q.items.length ? q.items : [blankLine()] });
+    setDiscountText(q.discount ? String(q.discount).replace('.', ',') : '');
+  }, [q]);
   if (error) return <Notice tone="danger">{error}</Notice>;
   if (!q || !f) return <Skeleton lines={6} />;
 
   const editable = q.status === 'rascunho';
   const set = <K extends keyof QuoteFull>(k: K, v: QuoteFull[K]) => setF(x => x && ({ ...x, [k]: v }));
   const setLine = (i: number, v: Partial<QuoteLine>) => set('items', f.items.map((l, j) => j === i ? { ...l, ...v } : l));
-  const totals = quoteTotals(f.items, Number(f.discount) || 0, Number(f.vat_rate) || 0);
+
+  const discountType: DiscountType = f.discount_type || 'valor';
+  const discount = Number(discountText.replace(',', '.')) || 0;
+  const totals = quoteTotals(f.items, discount, f.vat_rate, discountType);
+  const discountError = discount < 0 ? 'Não pode ser negativo.'
+    : discountType === 'percent' && discount > 100 ? 'Máximo 100%.' : undefined;
+
+  // Taxa das Definições; se a cotação já tem uma taxa própria, mantém-se.
+  const standardRate = q.vat_rate > 0 ? q.vat_rate : content.data?.settings.vat_rate ?? 0.16;
+  const canSend = !!f.client_id && f.items.some(l => l.description.trim());
 
   const save = async (silent = false) => {
+    if (discountError) { toast(`Desconto: ${discountError}`, 'danger'); return null; }
     try {
       const updated = await api.put<QuoteFull>(`/quotes/${q.id}`, {
-        title: f.title, client_id: f.client_id, discount: Number(f.discount) || 0, vat_rate: Number(f.vat_rate),
+        title: f.title, client_id: f.client_id, discount, discount_type: discountType, vat_rate: Number(f.vat_rate),
         valid_until: f.valid_until, notes: f.notes, items: f.items
       });
       setData(updated);
-      if (!silent) toast('Cotação guardada.');
-      return true;
-    } catch (e) { toast((e as Error).message, 'danger'); return false; }
+      if (!silent) setSaved(true);
+      return updated;
+    } catch (e) { toast((e as Error).message, 'danger'); return null; }
   };
 
   const setStatus = async (status: QuoteFull['status']) => {
-    if (editable && !(await save(true))) return;
     try {
       setData(await api.post<QuoteFull>(`/quotes/${q.id}/status`, { status }));
-      toast(`Estado: ${status}.`);
+      toast(`Cotação marcada como ${status}.`);
     } catch (e) { toast((e as Error).message, 'danger'); }
-    setConfirm(null);
+  };
+
+  // Enviar = guardar, passar a "Enviada" (o PDF sai sem a marca RASCUNHO) e abrir o WhatsApp.
+  const sendWhatsApp = async () => {
+    setSending(true);
+    try {
+      await sendQuoteToWhatsApp(q, async () => {
+        if (!editable) return q;
+        if (!(await save(true))) return null;
+        const sent = await api.post<QuoteFull>(`/quotes/${q.id}/status`, { status: 'enviada' });
+        setData(sent);
+        return sent;
+      }, toast);
+      setSaved(false);
+    } catch (e) {
+      toast((e as Error).message, 'danger');
+    } finally { setSending(false); }
   };
 
   const duplicate = async () => {
@@ -86,6 +120,12 @@ export default function QuoteEdit() {
     nav('/cotacoes');
   };
 
+  const whatsappBtn = (label = 'Enviar para o WhatsApp') => (
+    <Button className="gd-btn--whatsapp" icon={<MessageCircle />} onClick={sendWhatsApp} disabled={sending || (editable && !canSend)}>
+      {sending ? 'A preparar…' : label}
+    </Button>
+  );
+
   return (
     <>
       <div className="no-print">
@@ -95,18 +135,18 @@ export default function QuoteEdit() {
           subtitle={<span className="row" style={{ gap: 8 }}><Badge status={q.status} />
             {q.sent_at ? `Enviada a ${date(q.sent_at)}` : `Criada a ${date(q.created_at)}`}</span>}
           actions={editable ? <>
-            <Button variant="ghost" icon={<Trash2 />} onClick={() => setConfirm('delete')}>Apagar</Button>
-            <Button variant="ghost" icon={<FileText />} onClick={openPreview}>Pré-visualizar PDF</Button>
-            <Button variant="secondary" onClick={() => save()}>Guardar</Button>
-            <Button icon={<Send />} onClick={() => setConfirm('send')}>Marcar como enviada</Button>
+            <Button variant="ghost" icon={<Trash2 />} onClick={() => setConfirmDelete(true)}>Apagar</Button>
+            <Button variant="secondary" icon={<FileText />} onClick={openPreview}>Pré-visualizar PDF</Button>
+            <Button onClick={() => save()}>Guardar</Button>
           </> : <>
-            <Button variant="ghost" icon={<FileText />} onClick={openPreview}>Pré-visualizar PDF</Button>
+            <Button variant="ghost" icon={<FileText />} onClick={openPreview}>Pré-visualizar</Button>
             <Button variant="ghost" icon={<Download />} onClick={download}>Descarregar PDF</Button>
             <Button variant="secondary" icon={<Copy />} onClick={duplicate}>Nova versão</Button>
             {q.status === 'enviada' && <>
               <Button variant="secondary" onClick={() => setStatus('rejeitada')}>Rejeitada</Button>
-              <Button onClick={() => setStatus('aceite')}>Aceite</Button>
+              <Button variant="secondary" onClick={() => setStatus('aceite')}>Aceite</Button>
             </>}
+            {(q.status === 'enviada' || q.status === 'aceite') && whatsappBtn('WhatsApp')}
           </>} />
       </div>
 
@@ -124,42 +164,60 @@ export default function QuoteEdit() {
               </div>
               <div className="grid grid--3">
                 <Field label="Válida até" type="date" value={f.valid_until || ''} onChange={e => set('valid_until', e.target.value)} />
-                <Field label="Desconto (MT)" money type="number" min={0} step="0.01" value={f.discount} onChange={e => set('discount', e.target.value as unknown as number)} />
-                <Field label="IVA (%)" type="number" min={0} max={100} step="0.01" value={Math.round(f.vat_rate * 10000) / 100}
-                  onChange={e => set('vat_rate', Number(e.target.value) / 100)} hint="Guardado com a cotação." />
+
+                <div className="gd-field">
+                  <label className="gd-field__label" htmlFor="discount">Desconto</label>
+                  <div className={`affix${discountError ? ' affix--invalid' : ''}`}>
+                    <input id="discount" className="affix__input" inputMode="decimal" placeholder="0"
+                      value={discountText} aria-invalid={!!discountError}
+                      onChange={e => setDiscountText(e.target.value.replace(/[^\d.,]/g, ''))} />
+                    <div className="affix__seg" role="group" aria-label="Tipo de desconto">
+                      {(['valor', 'percent'] as const).map(t => (
+                        <button key={t} type="button" aria-pressed={discountType === t} onClick={() => set('discount_type', t)}>
+                          {t === 'valor' ? 'MT' : '%'}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  {discountError ? <p className="gd-field__error">{discountError}</p>
+                    : <p className="gd-field__hint">{totals.discountAmount > 0
+                      ? `Menos ${money(totals.discountAmount)} no subtotal.` : 'Sobre o subtotal, antes do IVA.'}</p>}
+                </div>
+
+                <Field as="select" label="IVA" value={f.vat_rate > 0 ? 'com' : 'isento'}
+                  onChange={e => set('vat_rate', e.target.value === 'com' ? standardRate : 0)}
+                  options={[
+                    { value: 'com', label: `Com IVA (${Math.round(standardRate * 100)}%)` },
+                    { value: 'isento', label: 'Isento de IVA' }
+                  ]} />
               </div>
             </div>
           </Card>
 
-          <Card title="Linhas" subtitle="Uma linha por artigo, com o que está incluído na nota."
+          <Card title="Produtos" subtitle="Escolha do catálogo ou escreva um produto à mão."
             actions={<>
               <Button variant="secondary" size="sm" icon={<Package />} onClick={() => setPicking(true)}>Do catálogo</Button>
-              <Button variant="ghost" size="sm" icon={<Plus />} onClick={() => set('items', [...f.items, blankLine()])}>Linha livre</Button>
+              <Button variant="ghost" size="sm" icon={<Plus />} onClick={() => set('items', [...f.items, blankLine()])}>Produto à mão</Button>
             </>}>
             <div className="gd-table-scroll">
               <table className="qlines">
-                <thead><tr><th>Descrição</th><th>Qtd</th><th>Unid.</th><th>Preço unit.</th><th style={{ textAlign: 'right' }}>Total</th><th /></tr></thead>
+                <thead><tr><th>Produto</th><th>Qtd</th><th>Unid.</th><th>Preço unit.</th><th style={{ textAlign: 'right' }}>Total</th><th /></tr></thead>
                 <tbody>
                   {f.items.map((l, i) => (
                     <tr key={i}>
-                      <td>
-                        <div className="stack" style={{ gap: 4 }}>
-                          <Field aria-label="Descrição" value={l.description} onChange={e => setLine(i, { description: e.target.value })} placeholder="Sofá de 3 lugares em linho cru" />
-                          <Field aria-label="Nota" value={l.note || ''} onChange={e => setLine(i, { note: e.target.value })} placeholder="Inclui entrega e montagem" />
-                        </div>
-                      </td>
-                      <td className="qlines__num"><Field aria-label="Quantidade" money type="number" min={0} step="0.01" value={l.qty} onChange={e => setLine(i, { qty: Number(e.target.value) })} /></td>
+                      <td><Field aria-label="Produto" value={l.description} onChange={e => setLine(i, { description: e.target.value })} placeholder="Sofá de 3 lugares em linho cru" /></td>
+                      <td className="qlines__num"><NumField label="Quantidade" value={l.qty} onChange={qty => setLine(i, { qty })} /></td>
                       <td className="qlines__unit"><Field aria-label="Unidade" value={l.unit || ''} onChange={e => setLine(i, { unit: e.target.value })} placeholder="m²" /></td>
-                      <td className="qlines__price"><Field aria-label="Preço unitário" money type="number" min={0} step="0.01" value={l.price} onChange={e => setLine(i, { price: Number(e.target.value) })} /></td>
+                      <td className="qlines__price"><NumField label="Preço unitário" value={l.price} onChange={price => setLine(i, { price })} /></td>
                       <td className="qlines__tot">{money((l.qty || 0) * (l.price || 0))}</td>
-                      <td><Button variant="ghost" size="sm" aria-label="Remover linha" icon={<Trash2 />} onClick={() => set('items', f.items.filter((_, j) => j !== i))}>{''}</Button></td>
+                      <td><Button variant="ghost" size="sm" aria-label="Remover produto" icon={<Trash2 />} onClick={() => set('items', f.items.filter((_, j) => j !== i))}>{''}</Button></td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <div style={{ marginTop: 16, borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
-              <QuoteTotals discount={Number(f.discount) || 0} vatRate={f.vat_rate} {...totals} />
+            <div className="qlines__totals">
+              <QuoteTotals items={f.items} discount={discount} discountType={discountType} vatRate={f.vat_rate} />
             </div>
           </Card>
 
@@ -172,12 +230,38 @@ export default function QuoteEdit() {
 
       {picking && <ProductPicker onPick={addProduct} onClose={() => setPicking(false)} />}
 
-      {newClient &&<ClientForm onCancel={() => setNewClient(false)} onSaved={c => {
+      {newClient && <ClientForm onCancel={() => setNewClient(false)} onSaved={c => {
         setNewClient(false); clients.reload(); set('client_id', c.id);
       }} />}
 
+      <Modal open={saved} title="Cotação guardada" onClose={() => setSaved(false)}
+        footer={<>
+          <Button variant="ghost" onClick={() => setSaved(false)}>Continuar a editar</Button>
+          {whatsappBtn()}
+        </>}>
+        <div className="done">
+          <span className="done__ico"><CheckCircle2 /></span>
+          <div className="stack" style={{ gap: 6 }}>
+            <p className="done__title">Guardada com sucesso.</p>
+            <p className="muted">
+              {q.ref} · {f.client_id ? clients.data?.find(c => c.id === f.client_id)?.name : 'sem cliente'} · <span className="mono">{money(totals.total)}</span>
+            </p>
+          </div>
+        </div>
+        {canSend ? (
+          <p className="subtle" style={{ marginTop: 16 }}>
+            Ao enviar, a cotação passa a <b>Enviada</b> e deixa de poder ser editada. No telemóvel, o PDF é partilhado direto no WhatsApp.
+            No computador, o PDF é descarregado e o WhatsApp abre com a mensagem pronta; basta anexar o ficheiro.
+          </p>
+        ) : (
+          <div style={{ marginTop: 16 }}>
+            <Notice tone="warning">Para enviar, escolha o cliente e acrescente pelo menos um produto.</Notice>
+          </div>
+        )}
+      </Modal>
+
       <Modal open={!!preview} wide title={`Cotação ${q.ref}`} onClose={() => setPreview(null)}
-        subtitle={editable ? 'Rascunho: o PDF leva a marca RASCUNHO até ser marcada como enviada.' : undefined}
+        subtitle={editable ? 'Rascunho: o PDF leva a marca RASCUNHO até ser enviado.' : undefined}
         footer={<>
           <Button variant="ghost" onClick={() => setPreview(null)}>Fechar</Button>
           <Button icon={<Download />} onClick={download}>Descarregar PDF</Button>
@@ -185,15 +269,29 @@ export default function QuoteEdit() {
         {preview && <PdfViewer url={preview} />}
       </Modal>
 
-      <Modal open={confirm === 'send'} title="Marcar como enviada?" onClose={() => setConfirm(null)}
-        footer={<><Button variant="ghost" onClick={() => setConfirm(null)}>Cancelar</Button><Button onClick={() => setStatus('enviada')}>Marcar como enviada</Button></>}>
-        Depois de enviada, a cotação deixa de poder ser editada. Uma alteração passa a ser uma nova versão com nova referência.
-      </Modal>
-      <Modal open={confirm === 'delete'} title="Apagar este rascunho?" onClose={() => setConfirm(null)}
-        footer={<><Button variant="ghost" onClick={() => setConfirm(null)}>Cancelar</Button><Button variant="danger" onClick={remove}>Apagar</Button></>}>
-        A cotação {q.ref} e as suas linhas são apagadas de vez.
+      <Modal open={confirmDelete} title="Apagar este rascunho?" onClose={() => setConfirmDelete(false)}
+        footer={<><Button variant="ghost" onClick={() => setConfirmDelete(false)}>Cancelar</Button><Button variant="danger" onClick={remove}>Apagar</Button></>}>
+        A cotação {q.ref} e os seus produtos são apagados de vez.
       </Modal>
     </>
+  );
+}
+
+// Número escrito livremente (sem setas): aceita vírgula ou ponto; o texto fica como foi escrito enquanto se edita.
+const fmtNum = (n: number) => (n ? String(n).replace('.', ',') : '');
+function NumField({ label, value, onChange }: { label: string; value: number; onChange: (n: number) => void }) {
+  const [text, setText] = useState(() => fmtNum(value));
+  // Valor mudado por fora (ex.: produto do catálogo): atualiza o texto.
+  useEffect(() => {
+    if ((Number(text.replace(',', '.')) || 0) !== (value || 0)) setText(fmtNum(value));
+  }, [value]);
+  return (
+    <Field aria-label={label} money inputMode="decimal" placeholder="0" value={text}
+      onChange={e => {
+        const t = e.target.value.replace(/[^\d.,]/g, '');
+        setText(t);
+        onChange(Number(t.replace(',', '.')) || 0);
+      }} />
   );
 }
 
@@ -213,15 +311,14 @@ function QuoteDocument({ q }: { q: QuoteFull }) {
           <p className="overline">Cliente</p>
           <p style={{ fontWeight: 600 }}>{q.client_name || '—'}</p>
           {q.client_address && <p className="muted">{q.client_address}</p>}
-          {(q.client_phone || q.client_email) && <p className="muted">{[q.client_phone, q.client_email].filter(Boolean).join(' · ')}</p>}
-          {q.client_nuit && <p className="muted">NUIT <span className="mono">{q.client_nuit}</span></p>}
+          {q.client_phone && <p className="muted">{q.client_phone}</p>}
         </div>
         <div>
           <p className="overline">Projeto</p>
           <p style={{ fontWeight: 600 }}>{q.title}</p>
         </div>
       </div>
-      <QuoteTable items={q.items} discount={q.discount} vatRate={q.vat_rate} />
+      <QuoteTable items={q.items} discount={q.discount} discountType={q.discount_type} vatRate={q.vat_rate} />
       {q.notes && <div><p className="overline">Observações</p><p className="muted" style={{ whiteSpace: 'pre-wrap' }}>{q.notes}</p></div>}
     </article>
   );

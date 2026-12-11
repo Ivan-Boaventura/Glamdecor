@@ -109,13 +109,22 @@ CREATE TABLE IF NOT EXISTS quote_items (
 // Migrações simples: colunas acrescentadas depois da criação.
 const hasColumn = (table, col) => db.prepare(`PRAGMA table_info(${table})`).all().some(c => c.name === col);
 if (!hasColumn('products', 'image_id')) db.exec('ALTER TABLE products ADD COLUMN image_id INTEGER');
+// Desconto em valor (MT) ou em percentagem do subtotal.
+if (!hasColumn('quotes', 'discount_type')) db.exec("ALTER TABLE quotes ADD COLUMN discount_type TEXT NOT NULL DEFAULT 'valor'");
+
+const BANK_DETAILS = [
+  'BIM NIB: 00 0100000125342236157',
+  'Número de conta: 1253422361',
+  'E-Mola: 870771195',
+  'WhatsApp: 875399536'
+].join('\n');
 
 // Conteúdo inicial da landing — só entra se a chave ainda não existir.
 const DEFAULT_CONTENT = {
   hero: {
     overline: 'Estúdio de interiores · Maputo',
-    title: 'Interiores que respiram',
-    lede: 'Desenhamos casas e espaços comerciais onde a madeira, a pedra e o linho encontram o brilho certo.',
+    title: '',
+    lede: '',
     cta: 'Pedir cotação',
     image_id: null
   },
@@ -130,10 +139,27 @@ const DEFAULT_CONTENT = {
   ],
   testimonials: [],
   contacts: { phone: '', whatsapp: '', email: '', address: '', instagram: '', facebook: '' },
-  settings: { vat_rate: 0.16, quote_validity_days: 30, company_nuit: '', bank_details: '' }
+  settings: { vat_rate: 0.16, quote_validity_days: 30, company_nuit: '', bank_details: BANK_DETAILS, technician: 'Paulo Pondzola' }
 };
 const insertContent = db.prepare('INSERT OR IGNORE INTO content (key, value) VALUES (?, ?)');
 for (const [k, v] of Object.entries(DEFAULT_CONTENT)) insertContent.run(k, JSON.stringify(v));
+
+// Bases já criadas: o título e o texto de apoio do destaque passam a vir vazios
+// (só se ainda tiverem o texto de exemplo) e os dados bancários entram se estiverem em branco.
+{
+  const read = k => JSON.parse(db.prepare('SELECT value FROM content WHERE key = ?').get(k).value);
+  const write = (k, v) => db.prepare('UPDATE content SET value = ? WHERE key = ?').run(JSON.stringify(v), k);
+  const hero = read('hero');
+  if (hero.title === 'Interiores que respiram' || hero.lede?.startsWith('Desenhamos casas e espaços comerciais')) {
+    if (hero.title === 'Interiores que respiram') hero.title = '';
+    if (hero.lede?.startsWith('Desenhamos casas e espaços comerciais')) hero.lede = '';
+    write('hero', hero);
+  }
+  const settings = read('settings');
+  if (!settings.bank_details?.trim()) settings.bank_details = BANK_DETAILS;
+  if (settings.technician === undefined) settings.technician = 'Paulo Pondzola';
+  write('settings', settings);
+}
 
 // Primeiro utilizador a partir de .env.
 const userCount = db.prepare('SELECT COUNT(*) AS n FROM users').get().n;

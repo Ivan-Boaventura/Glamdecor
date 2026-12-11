@@ -12,6 +12,7 @@ import quoteRoutes from './routes/quotes.js';
 import productRoutes from './routes/products.js';
 import publicRoutes from './routes/public.js';
 import statsRoutes from './routes/stats.js';
+import userRoutes from './routes/users.js';
 
 const app = express();
 app.use(express.json({ limit: '1mb' }));
@@ -27,6 +28,7 @@ app.use('/api/clients', requireAuth, clientRoutes);
 app.use('/api/quotes', requireAuth, quoteRoutes);
 app.use('/api/products', requireAuth, productRoutes);
 app.use('/api/stats', requireAuth, statsRoutes);
+app.use('/api/users', requireAuth, userRoutes);
 app.use('/api', (req, res) => res.status(404).json({ error: 'Rota não encontrada.' }));
 
 // Em produção o próprio servidor entrega o painel compilado.

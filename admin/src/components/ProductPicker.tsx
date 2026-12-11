@@ -6,7 +6,7 @@ import { Button, EmptyState, Field, Modal, Skeleton } from './ui';
 import { money } from '../format';
 import { ProductThumb } from '../pages/Products';
 
-// Escolha de produtos do catálogo para acrescentar como linhas da cotação.
+// Escolha de produtos do catálogo para acrescentar à cotação.
 export default function ProductPicker({ onPick, onClose }: { onPick: (p: Product) => void; onClose: () => void }) {
   const { data } = useLoad<Product[]>('/products');
   const [q, setQ] = useState('');
@@ -16,8 +16,8 @@ export default function ProductPicker({ onPick, onClose }: { onPick: (p: Product
   const total = Object.values(added).reduce((a, b) => a + b, 0);
 
   return (
-    <Modal wide title="Adicionar do catálogo" subtitle="Cada clique acrescenta uma linha. Ajuste a quantidade depois." onClose={onClose}
-      footer={<Button onClick={onClose}>{total ? `Concluir (${total} adicionada${total > 1 ? 's' : ''})` : 'Fechar'}</Button>}>
+    <Modal wide title="Adicionar do catálogo" subtitle="Cada clique acrescenta o produto à cotação. Ajuste a quantidade depois." onClose={onClose}
+      footer={<Button onClick={onClose}>{total ? `Concluir (${total} adicionado${total > 1 ? 's' : ''})` : 'Fechar'}</Button>}>
       <div className="search" style={{ maxWidth: 'none' }}>
         <Search size={16} className="search__ico" />
         <Field aria-label="Procurar produto" autoFocus placeholder="Procurar por nome, referência ou categoria" value={q} onChange={e => setQ(e.target.value)} />

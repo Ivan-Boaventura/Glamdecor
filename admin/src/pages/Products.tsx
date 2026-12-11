@@ -61,7 +61,7 @@ function ProductForm({ initial, categories, onSaved, onCancel }: {
   if (confirmDelete) return (
     <Modal title="Apagar este produto?" onClose={() => setConfirmDelete(false)}
       footer={<><Button variant="ghost" onClick={() => setConfirmDelete(false)}>Cancelar</Button><Button variant="danger" onClick={remove}>Apagar</Button></>}>
-      {f.name} sai do catálogo. As cotações já feitas mantêm as linhas como estão. Para só o esconder das novas cotações, desative-o.
+      {f.name} sai do catálogo. As cotações já feitas mantêm os produtos como estão. Para só o esconder das novas cotações, desative-o.
     </Modal>
   );
 
@@ -98,7 +98,7 @@ function ProductForm({ initial, categories, onSaved, onCancel }: {
               options={UNITS.map(u => ({ value: u, label: u }))} />
           </div>
           <Field as="textarea" rows={3} label="Descrição" value={f.description || ''} onChange={set('description')}
-            hint="Entra como nota na linha da cotação: materiais, medidas, o que está incluído." />
+            hint="Materiais, medidas, acabamentos. Só para uso interno." />
           <label className="row">
             <input type="checkbox" checked={!!f.active} onChange={e => setF(x => ({ ...x, active: e.target.checked }))} />
             <span>Ativo — disponível para novas cotações</span>

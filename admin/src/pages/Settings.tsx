@@ -3,7 +3,7 @@ import { api, Content, User } from '../api';
 import { useLoad } from '../useLoad';
 import { useSession } from '../session';
 import { Button, Card, Field, PageHeader, Skeleton } from '../components/ui';
-import AccentPicker from '../components/AccentPicker';
+import UsersCard from '../components/UsersCard';
 
 export default function Settings() {
   const { user, setUser, toast } = useSession();
@@ -31,9 +31,6 @@ export default function Settings() {
   return (
     <>
       <PageHeader breadcrumbs={[{ label: 'Conta' }]} title="Definições" />
-      <Card title="Aparência" subtitle="A paleta muda a cor dos botões, destaques e da barra lateral. Fica guardada neste navegador.">
-        <AccentPicker />
-      </Card>
       {!s ? <Skeleton /> : (
         <Card title="Cotações" subtitle="Valores por omissão para novas cotações." footer={<Button onClick={saveSettings}>Guardar</Button>}>
           <div className="stack">
@@ -44,8 +41,13 @@ export default function Settings() {
               <Field label="Validade (dias)" type="number" value={s.quote_validity_days}
                 onChange={e => setS({ ...s, quote_validity_days: Number(e.target.value) })} />
             </div>
-            <Field label="NUIT da empresa" value={s.company_nuit} onChange={e => setS({ ...s, company_nuit: e.target.value })} />
-            <Field as="textarea" rows={3} label="Dados bancários" value={s.bank_details} onChange={e => setS({ ...s, bank_details: e.target.value })} />
+            <div className="grid grid--2">
+              <Field label="NUIT da empresa" value={s.company_nuit} onChange={e => setS({ ...s, company_nuit: e.target.value })} />
+              <Field label="Técnico responsável" value={s.technician || ''} onChange={e => setS({ ...s, technician: e.target.value })}
+                hint="Aparece no rodapé do PDF." />
+            </div>
+            <Field as="textarea" rows={4} label="Dados para pagamento" value={s.bank_details} onChange={e => setS({ ...s, bank_details: e.target.value })}
+              hint="Aparecem no PDF da cotação. Uma linha por dado, no formato Nome: valor." />
           </div>
         </Card>
       )}
@@ -59,6 +61,7 @@ export default function Settings() {
           <div><Button type="submit" variant="secondary">Atualizar perfil</Button></div>
         </form>
       </Card>
+      <UsersCard />
     </>
   );
 }

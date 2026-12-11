@@ -6,9 +6,6 @@ import './styles/components.css';
 import './styles/app.css';
 import './styles/refine.css';
 import App from './App';
-import { installPalettes } from './palettes';
-
-installPalettes();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

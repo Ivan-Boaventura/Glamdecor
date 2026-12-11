@@ -29,8 +29,8 @@ O primeiro utilizador é criado a partir de `server/.env` (`ADMIN_EMAIL`, `ADMIN
 - **Início** — números do portfólio e das cotações, aviso de fotos sem legenda.
 - **Conteúdo da página** — destaque (com imagem de fundo), sobre, serviços, testemunhos, contactos.
 - **Portfólio** — projetos com estado Rascunho / Publicado / Arquivado, upload de várias fotos com progresso, rejeição de fotos abaixo de 1600px, legenda e texto alternativo obrigatórios para publicar, capa e ordem.
-- **Cotações** — referência automática `GD-AAAA-0001`, linhas, desconto, IVA guardado com a cotação, estados Rascunho → Enviada → Aceite/Rejeitada, expiração automática, nova versão, impressão/PDF.
-- **Clientes** — nome, contactos, morada, NUIT.
+- **Cotações** — referência automática `GD-AAAA-0001`, produtos do catálogo ou à mão, desconto em MT ou %, com IVA ou isento, estados Rascunho → Enviada → Aceite/Rejeitada, expiração automática, nova versão, PDF com dados para pagamento. Ao guardar, um botão envia a cotação pelo WhatsApp (no telemóvel partilha o PDF; no computador descarrega-o e abre a conversa).
+- **Clientes** — nome, telefone/WhatsApp, morada, notas.
 
 ## Landing page
 

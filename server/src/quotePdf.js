@@ -107,7 +107,7 @@ export function renderQuotePdf(q, { contacts = {}, settings = {} }) {
   // ---------- Tabela ----------
   const cols = [
     // Largura útil (w − 20) cabe "9 999 999,99 MT" no preço e "999 999 999,99 MT" no total, em mono 9,5pt.
-    { label: 'Descrição', w: CW - 60 - 110 - 120, align: 'left' },
+    { label: 'Produto', w: CW - 60 - 110 - 120, align: 'left' },
     { label: 'Qtd', w: 60, align: 'right' },
     { label: 'Preço unit.', w: 110, align: 'right' },
     { label: 'Total', w: 120, align: 'right' }
@@ -146,10 +146,10 @@ export function renderQuotePdf(q, { contacts = {}, settings = {} }) {
   }
 
   // ---------- Totais ----------
-  const discount = Number(q.discount) || 0;
+  const discount = Number(q.discount_amount) || 0;
   const rows = [['Subtotal', money(q.subtotal)]];
-  if (discount) rows.push(['Desconto', '-' + money(discount)]);
-  rows.push([`IVA ${Math.round(q.vat_rate * 100)}%`, money(q.vat)]);
+  if (discount) rows.push([q.discount_type === 'percent' ? `Desconto ${String(q.discount).replace('.', ',')}%` : 'Desconto', '-' + money(discount)]);
+  rows.push(q.vat_rate > 0 ? [`IVA ${Math.round(q.vat_rate * 100)}%`, money(q.vat)] : ['IVA', 'Isento']);
   const boxH = rows.length * 18 + 52;
   if (y + boxH > H - 150) { doc.addPage(); y = M; }
   doc.rect(M, y, CW, boxH).fill(C.raised);
@@ -164,7 +164,36 @@ export function renderQuotePdf(q, { contacts = {}, settings = {} }) {
   doc.rect(kx, ty + 2, M + CW - P - kx, 0.8).fill(C.lineStrong);
   doc.font('textBold').fontSize(10.5).fillColor(C.ink).text('Total a pagar', kx, ty + 14);
   doc.font('monoBold').fontSize(15).fillColor(C.terracotta).text(money(q.total), vx - 40, ty + 10, { width: vw + 40, align: 'right' });
-  y += boxH + 24;
+  y += boxH + 20;
+
+  // ---------- Dados para pagamento ----------
+  // Cada linha "Nome: valor" das Definições vira uma célula; linhas sem ":" ficam só com o valor.
+  const pay = String(settings.bank_details || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => {
+    const i = l.indexOf(':');
+    return i > 0 ? [l.slice(0, i).trim(), l.slice(i + 1).trim()] : ['', l];
+  });
+  if (pay.length) {
+    const perRow = Math.min(4, pay.length);
+    const inner = CW - 2 * 14;
+    // Colunas à medida do texto (o NIB é longo), com o espaço que sobra repartido por igual.
+    const need = pay.slice(0, perRow).map(([k, v]) => Math.max(
+      doc.font('monoBold').fontSize(9.5).widthOfString(v), doc.font('text').fontSize(8).widthOfString(k)) + 16);
+    const extra = (inner - need.reduce((a, b) => a + b, 0)) / perRow;
+    const widths = extra >= 0 ? need.map(w => w + extra) : need.map(() => inner / perRow);
+    const colX = widths.map((_, i) => widths.slice(0, i).reduce((a, b) => a + b, 0));
+    const payH = 34 + Math.ceil(pay.length / perRow) * 34;
+    if (y + payH > H - 110) { doc.addPage(); y = M; }
+    doc.rect(M, y, CW, payH).lineWidth(0.8).strokeColor(C.line).stroke();
+    doc.rect(M, y, 2.5, payH).fill(C.gold);
+    over('Dados para pagamento', M + 14, y + 12);
+    pay.forEach(([k, v], i) => {
+      const cw = widths[i % perRow];
+      const cx = M + 14 + colX[i % perRow], cyy = y + 30 + Math.floor(i / perRow) * 34;
+      if (k) doc.font('text').fontSize(8).fillColor(C.muted).text(k, cx, cyy, { width: cw - 8, lineBreak: false, ellipsis: true });
+      doc.font('monoBold').fontSize(9.5).fillColor(C.ink).text(v, cx, cyy + 11, { width: cw - 8, lineBreak: false, ellipsis: true });
+    });
+    y += payH + 20;
+  }
 
   // ---------- Observações ----------
   if (q.notes) {
@@ -189,16 +218,16 @@ export function renderQuotePdf(q, { contacts = {}, settings = {} }) {
         .text(STATUS[q.status], 0, H / 2 - 40, { width: W, align: 'center', characterSpacing: 8, lineBreak: false }).restore();
       doc.fillOpacity(1);
     }
-    const fy = H - 92;
+    const fy = H - 70;
     doc.rect(M, fy, CW, 0.8).fill(C.gold);
-    let ly = fy + 10;
-    if (settings.bank_details) {
-      over('Dados bancários', M, ly);
-      doc.font('text').fontSize(8).fillColor(C.muted).text(settings.bank_details, M, ly + 11, { width: CW / 2 - 12, height: 40, ellipsis: true });
+    doc.font('textBold').fontSize(8.5).fillColor(C.ink).text('Glam Decor', M, fy + 10, { lineBreak: false });
+    if (settings.technician?.trim()) {
+      const x = M + doc.widthOfString('Glam Decor');
+      doc.font('text').fontSize(8.5).fillColor(C.muted).text(`  ·  Técnico: `, x, fy + 10, { lineBreak: false, continued: true })
+        .font('textBold').fillColor(C.ink).text(settings.technician.trim(), { lineBreak: false });
     }
-    doc.font('textBold').fontSize(8.5).fillColor(C.ink).text('Glam Decor', M + CW / 2, ly, { width: CW / 2, align: 'right' });
-    if (contactLine) doc.font('text').fontSize(8).fillColor(C.muted).text(contactLine, M + CW / 2, ly + 12, { width: CW / 2, align: 'right' });
-    if (fiscal) doc.font('text').fontSize(8).fillColor(C.muted).text(fiscal, M + CW / 2, doc.y + 1, { width: CW / 2, align: 'right' });
+    if (contactLine) doc.font('text').fontSize(8).fillColor(C.muted).text(contactLine, M, fy + 22, { width: CW * 0.7 });
+    if (fiscal) doc.font('text').fontSize(8).fillColor(C.muted).text(fiscal, M + CW / 2, fy + 10, { width: CW / 2, align: 'right' });
     doc.font('mono').fontSize(7.5).fillColor(C.subtle)
       .text(`${q.ref}  ·  ${i - range.start + 1}/${range.count}`, M, H - 30, { width: CW, align: 'right', lineBreak: false });
   }
