@@ -1,0 +1,56 @@
+# Publica o site no alojamento (HostyDomain) a cada push para o main.
+# Compila o painel e a landing, envia por FTPS só os ficheiros que mudaram e reinicia a aplicação.
+# Nunca envia server/data (base de dados e fotos), server/.env nem node_modules.
+#
+# Segredos necessários (GitHub → Settings → Secrets and variables → Actions):
+#   FTP_SERVER    ex.: lv-shared01.dapanel.net
+#   FTP_USERNAME  conta FTP (a principal do painel serve)
+#   FTP_PASSWORD
+# Variável opcional FTP_DIR: pasta do site vista pela conta FTP. Por omissão "./glamdecour/"
+# (conta principal, que abre na pasta pessoal). Numa conta FTP criada já dentro da pasta, use "./".
+name: Publicar
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar e compilar
+        run: |
+          npm ci
+          npm run build
+
+      - name: Preparar ficheiros
+        run: |
+          mkdir -p out/server out/admin out/landing
+          rsync -a --exclude node_modules --exclude data --exclude .env --exclude tmp server/ out/server/
+          cp -r admin/dist out/admin/dist
+          cp -r landing/dist out/landing/dist
+          # Mudar este ficheiro faz a aplicação reiniciar.
+          mkdir -p out/server/tmp
+          echo "${GITHUB_SHA} $(date -u +%FT%TZ)" > out/server/tmp/restart.txt
+
+      - name: Enviar por FTPS
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          local-dir: ./out/
+          server-dir: ${{ vars.FTP_DIR || './glamdecour/' }}

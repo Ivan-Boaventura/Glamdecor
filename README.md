@@ -65,5 +65,7 @@ O Smart App Control bloqueia o binário nativo do Rollup, por isso `package.json
 4. Setup Node.js App → Criar aplicação: Node **24**, modo **Production**, raiz `glamdecour/server`, URL o domínio (raiz), ficheiro de arranque **`app.cjs`**. Variável de ambiente `JWT_SECRET` com uma chave longa (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`). Não defina `PORT`.
 5. Criar → **Run NPM Install** → **Restart**.
 
-Atualizações: `npm run pack`, envie e extraia por cima (a pasta `server/data` não vem no ZIP e fica intacta) e faça Restart da aplicação. Faça cópias de segurança de `~/glamdecour/server/data` (base de dados e fotos).
+Atualizações automáticas: cada push para o `main` corre o workflow **Publicar** (`.github/workflows/publicar.yml`), que compila e envia por FTPS só o que mudou e reinicia a aplicação (`server/tmp/restart.txt`). Precisa dos segredos `FTP_SERVER`, `FTP_USERNAME` e `FTP_PASSWORD` no GitHub. Se mudarem as dependências do servidor, clique depois em **Run NPM Install** e **Restart** no painel.
+
+Atualizações manuais: `npm run pack`, envie e extraia por cima (a pasta `server/data` não vem no ZIP e fica intacta) e faça Restart da aplicação. Faça cópias de segurança de `~/glamdecour/server/data` (base de dados e fotos).
 
