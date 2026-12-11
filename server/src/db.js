@@ -2,8 +2,11 @@ import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 import bcrypt from 'bcryptjs';
+import { fileURLToPath } from 'node:url';
 
-export const DATA_DIR = path.resolve(process.env.DATA_DIR || 'data');
+// Pasta do servidor (server/): os caminhos não dependem da pasta onde o processo arranca.
+export const SERVER_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const DATA_DIR = path.resolve(SERVER_ROOT, process.env.DATA_DIR || 'data');
 export const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 

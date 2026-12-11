@@ -56,3 +56,14 @@ Precisa de um servidor com Node 24 (VPS) e de guardar a pasta `server/data/` em 
 ## Nota sobre o Windows
 
 O Smart App Control bloqueia o binário nativo do Rollup, por isso `package.json` força `@rollup/wasm-node`. Não remova o `overrides`.
+
+## Publicar em alojamento partilhado (HostyDomain / "Setup Node.js App")
+
+1. No computador: `npm run pack -- --with-data` (primeira vez, leva a base de dados e as fotos) ou `npm run pack` (atualizações, só código). Cria `deploy/glamdecour.zip`, sem `.env` nem `node_modules`.
+2. No painel, ative o SSL (Let's Encrypt) do domínio: em produção o cookie de sessão só funciona em HTTPS.
+3. Gerenciador de arquivos: envie o ZIP para a pasta pessoal (fora de `public_html`) e extraia-o → `~/glamdecour/`. Apague o `index.html` de exemplo que estiver em `public_html`.
+4. Setup Node.js App → Criar aplicação: Node **24**, modo **Production**, raiz `glamdecour/server`, URL o domínio (raiz), ficheiro de arranque **`app.cjs`**. Variável de ambiente `JWT_SECRET` com uma chave longa (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`). Não defina `PORT`.
+5. Criar → **Run NPM Install** → **Restart**.
+
+Atualizações: `npm run pack`, envie e extraia por cima (a pasta `server/data` não vem no ZIP e fica intacta) e faça Restart da aplicação. Faça cópias de segurança de `~/glamdecour/server/data` (base de dados e fotos).
+

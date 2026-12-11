@@ -3,3 +3,4 @@ server/data/
 server/.env
 admin/dist/
 landing/dist/
+deploy/

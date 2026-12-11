@@ -9,7 +9,8 @@
   "scripts": {
     "dev": "concurrently -n api,admin,landing -c yellow,magenta,cyan \"npm run dev -w server\" \"npm run dev -w admin\" \"npm run dev -w landing\"",
     "build": "npm run build -w admin && npm run build -w landing",
-    "start": "npm run start -w server"
+    "start": "npm run start -w server",
+    "pack": "node scripts/pack.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",

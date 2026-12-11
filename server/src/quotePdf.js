@@ -71,7 +71,7 @@ function fixMaxp(tables) {
 }
 const FONT_DATA = Object.fromEntries(Object.entries(FONTS).map(([k, f]) => [k, woffToSfnt(f)]));
 
-const MARK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../admin/public/mark.png');
+const MARK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../assets/mark.png');
 
 // Cores do tema claro do design system.
 const C = {

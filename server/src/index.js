@@ -2,7 +2,7 @@ import express from 'express';
 import cookieParser from 'cookie-parser';
 import path from 'node:path';
 import fs from 'node:fs';
-import { UPLOAD_DIR } from './db.js';
+import { SERVER_ROOT, UPLOAD_DIR } from './db.js';
 import { requireAuth } from './auth.js';
 import authRoutes from './routes/auth.js';
 import projectRoutes from './routes/projects.js';
@@ -32,14 +32,14 @@ app.use('/api/users', requireAuth, userRoutes);
 app.use('/api', (req, res) => res.status(404).json({ error: 'Rota não encontrada.' }));
 
 // Em produção o próprio servidor entrega o painel compilado.
-const adminDist = path.resolve('../admin/dist');
+const adminDist = path.resolve(SERVER_ROOT, '../admin/dist');
 if (fs.existsSync(adminDist)) {
   app.use('/admin', express.static(adminDist));
   app.get('/admin/*', (req, res) => res.sendFile(path.join(adminDist, 'index.html')));
 }
 
 // A landing page compilada fica na raiz do site.
-const landingDist = path.resolve('../landing/dist');
+const landingDist = path.resolve(SERVER_ROOT, '../landing/dist');
 if (fs.existsSync(landingDist)) {
   app.use('/assets', express.static(path.join(landingDist, 'assets'), { maxAge: '1y', immutable: true }));
   // As etiquetas Open Graph precisam de URLs absolutos: o domínio entra aqui, a partir do pedido.
